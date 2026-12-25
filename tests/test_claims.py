@@ -78,3 +78,74 @@ def test_a_live_rerun_of_the_fast_configuration_matches_the_table():
     live = [A.learn(s, C.DEFAULT_ALPHA, 20.0 * C.BETA_UNIT, C.DEFAULT_GAMMA, cap=C.SWEEP_CAP).delta for s in seeds]
     table = [r["delta"] for r in cfg["runs"] if r["seed"] in seeds]
     assert statistics.median(live) == pytest.approx(statistics.median(table), abs=0.1)
+
+
+@pytest.fixture(scope="module")
+def default_runs():
+    return [A.learn(s, C.DEFAULT_ALPHA, C.DEFAULT_BETA * C.BETA_UNIT, C.DEFAULT_GAMMA, cap=C.SWEEP_CAP) for s in C.SWEEP_SEEDS]
+
+
+def test_the_rival_goes_below_the_lowest_price_of_its_whole_base_path_in_16_runs(default_runs):
+    tests = [A.deviation_test(r, C.DEFAULT_GAMMA) for r in default_runs]
+    below_start = sum(d.rival_dip < -1e-9 for d in tests)
+    below_path = sum(min(p[1] for p in d.deviated[1:]) < min(p[1] for p in d.baseline) - 1e-9 for d in tests)
+    assert below_start == 18 and below_path == 16
+    returns = [d.return_period for d in tests if d.return_period is not None]
+    assert len(returns) == 11 and statistics.median(returns) == 5
+
+
+@pytest.mark.parametrize("gamma,median,mutual", [(0.95, 0.946, 0), (0.0, 0.117, 10)])
+def test_without_memory_the_end_prices_are_mutual_best_responses_only_partly(gamma, median, mutual):
+    mk = E.market()
+    table = A.profit_table(mk.prices)
+    m = len(mk.prices)
+
+    def best_answers(j):
+        values = [table[i][j][0] for i in range(m)]
+        return {i for i, v in enumerate(values) if v >= max(values) - 1e-12}
+
+    deltas, count = [], 0
+    for seed in C.SWEEP_SEEDS:
+        r = A.learn(seed, C.DEFAULT_ALPHA, C.DEFAULT_BETA * C.BETA_UNIT, gamma, memory=False, cap=C.SWEEP_CAP)
+        a1, a2 = r.greedy[0][r.cycle_states[0]], r.greedy[1][r.cycle_states[0]]
+        deltas.append(r.delta)
+        count += a1 in best_answers(a2) and a2 in best_answers(a1)
+    assert statistics.median(deltas) == pytest.approx(median, abs=0.005) and count == mutual
+
+
+def test_the_verdict_does_not_claim_a_price_cut_that_does_not_happen():
+    """Seed 1009 der Voreinstellung: die Abweichung verliert, aber der Rivale geht nicht unter seinen Ausgangspreis."""
+    settings = E.Settings(seed=1009)
+    an = E.analyse(settings)
+    assert an.deviation.gain < 0 and an.deviation.rival_dip >= -1e-9
+    text = E.verdict(an, settings)[1]
+    assert "nicht unter seinen Ausgangspreis" in text and "senkt" not in text
+
+
+def test_the_verdict_without_memory_does_not_report_high_prices_when_they_are_competitive():
+    for seed in C.SWEEP_SEEDS:
+        settings = E.Settings(gamma=0.0, memory="none", seed=seed)
+        an = E.analyse(settings)
+        if an.result.delta < 0.1:
+            assert "überhöhten Preise entstehen" not in E.verdict(an, settings)[1] and "höheren Preise" not in E.verdict(an, settings)[1]
+            return
+    pytest.fail("kein Lauf nahe am Wettbewerbspreis gefunden")
+
+
+def test_the_verdict_names_no_deviation_when_the_forced_price_is_the_usual_one():
+    """γ = 0, Seed 1002: Anbieter 1 setzt ohnehin den Rasterpreis nächst Nash, der erzwungene Preis ändert nichts."""
+    settings = E.Settings(gamma=0.0, seed=1002)
+    an = E.analyse(settings)
+    assert an.deviation.deviated == an.deviation.baseline
+    text = E.verdict(an, settings)[1]
+    assert "ändert nichts" in text and "lohnt sich" not in text and "Rivale reagiert" not in text
+
+
+def test_the_verdict_does_not_claim_a_reaction_of_a_rival_whose_prices_stay_the_same():
+    """γ = 0, Seed 1011: die Abweichung bringt Gewinn, die Preise des Rivalen bleiben unverändert."""
+    settings = E.Settings(gamma=0.0, seed=1011)
+    an = E.analyse(settings)
+    d = an.deviation
+    assert d.gain > 0 and [p[1] for p in d.deviated] == [p[1] for p in d.baseline]
+    text = E.verdict(an, settings)[1]
+    assert "seine Preise dabei nicht" in text and "Rivale reagiert" not in text

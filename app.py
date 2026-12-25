@@ -56,7 +56,7 @@ Zwei Preisprogramme setzen jede Woche den Preis für dieselbe Frachtstrecke. Sie
 
 Trotzdem können beide bei Preisen landen, die über dem Wettbewerbspreis liegen. Die Demo misst das mit dem **Kollusionsindex**: Null heißt Gewinn wie im Wettbewerb, eins heißt gemeinsamer Bestgewinn.
 
-Interessant ist, **was** die Preise oben hält. Eine gelernte Vergeltung lässt sich messen. Aber auch Programme, die den letzten Preis des anderen gar nicht sehen, landen oben, sogar höher. Alle Befunde sind Simulationen unter bestimmten Annahmen, keine Aussage über reale Märkte und keine rechtliche Bewertung.
+Interessant ist, **was** die Preise oben hält. Eine gelernte Vergeltung lässt sich messen. Aber auch Programme, die den letzten Preis des anderen gar nicht sehen, landen in der Voreinstellung oben, sogar höher; stabil im Sinn eines Gleichgewichts sind diese Preise aber nicht. Alle Befunde sind Simulationen unter bestimmten Annahmen, keine Aussage über reale Märkte und keine rechtliche Bewertung.
 
 [Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/algorithmische-kollusion-erklaert.html)
         """
@@ -181,8 +181,9 @@ else:
             f"| {C.MEMORY_LABELS['both']} | {fmt(sb['median'])} | {fmt(sb['min'])} / {fmt(sb['max'])} | {sb['converged']} von {sb['n']} | {fmt_int(sb['periods_median'])} |\n"
             + f"| {C.MEMORY_LABELS['none']} | {fmt(sn['median'])} | {fmt(sn['min'])} / {fmt(sn['max'])} | {sn['converged']} von {sn['n']} | {fmt_int(sn['periods_median'])} |"
         )
-        st.info(f"Ohne Gedächtnis liegt der Index im Median bei {fmt(sn['median'])}, mit Gedächtnis bei {fmt(sb['median'])}. "
-                "Überhöhte Preise brauchen also keine gelernte Vergeltung: Auch Agenten, die den letzten Preis des anderen gar nicht sehen, landen oberhalb des Nash-Preises.")
+        st.info(f"Ohne Gedächtnis liegt der Index im Median bei {fmt(sn['median'])}, mit Gedächtnis bei {fmt(sb['median'])} (beides γ = 0,95). "
+                "Die überhöhten Preise entstehen hier also auch ohne gelernte Vergeltung. Ein Gleichgewicht ist das aber nicht: In keinem der 20 Läufe ohne Gedächtnis sind beide "
+                "Preise wechselseitig beste Antworten. Mit γ = 0 liegt der Index ohne Gedächtnis im Median nur bei 0,12.")
 
     st.subheader("🔬 Experiment: Wie wichtig sind Lernrate und Exploration?")
     col_a, col_b = st.columns(2)
@@ -203,8 +204,8 @@ else:
         sd = E.summarize(both)
         st.plotly_chart(build_deviation_gains(both["runs"]), width="stretch", key="devgain_chart")
         st.info(f"In der Voreinstellung lohnt sich die einmalige Abweichung auf den Nash-Preis in {sd['dev_n'] - sd['dev_unprofitable']} von {sd['dev_n']} Läufen (diskontierter Gewinn "
-                f"über {C.DEVIATION_HORIZON} Perioden über null); in {sd['dev_unprofitable']} von {sd['dev_n']} greift die gelernte Strafe. Der Rivale senkt seinen Preis in "
-                f"{sd['dev_rival_cuts']} von {sd['dev_n']} Läufen.")
+                f"über {C.DEVIATION_HORIZON} Perioden über null); in {sd['dev_unprofitable']} von {sd['dev_n']} greift die gelernte Strafe. Unter seinen Preis aus der Ausgangsperiode geht "
+                f"der Rivale in {sd['dev_rival_cuts']} von {sd['dev_n']} Läufen (bei Preiszyklen ist das nicht in jedem Lauf tiefer, als er ohnehin ginge).")
 st.markdown("---")
 
 # --- Grenzen -------------------------------------------------------------------------------------------------------------------------------
@@ -219,7 +220,7 @@ st.markdown(
 | **Tabellarisches Q-Lernen mit festen Parametern** | Andere Lernverfahren (neuronale Netze, Bandit-Verfahren) oder Parameter geben andere Ergebnisse; der Befund hängt sichtbar an α, β, γ. | `q-learning-demo`, `bandit-demo` |
 | **Beide lernen mit demselben Verfahren und synchron** | Ein Anbieter mit Wissen über das Modell oder ein Mensch im Markt verändert die Dynamik. | – |
 | **Der Abweichungstest prüft eine einzelne Senkung** | Andere Abweichungen und längere Horizonte können anders ausgehen; gelernte Strategien sind nur entlang des Dauerzustands geprüft. | `folk-theorem-demo` |
-| **Kein Rechtsurteil** | „Kollusion“ ist hier ein Modellbegriff für überhöhte Gleichgewichtspreise ohne Absprache, keine Aussage zum Kartellrecht. | – |
+| **Kein Rechtsurteil** | „Kollusion“ ist hier ein Modellbegriff für überhöhte Preise ohne Absprache, keine Aussage zum Kartellrecht. | – |
 """
 )
 
@@ -265,9 +266,10 @@ Anfangswert $Q_0(a) = \sum_b \pi(a,b) / ((1-\gamma)\,m)$.
 Strategie. Bewertet wird $\sum_{t<25}\gamma^t \pi_1^{\mathrm{Abw.}}(t) - \sum_{t<25}\gamma^t \pi_1^{\mathrm{Basis}}(t)$.
 
 **Literatur.** Calvano, Calzolari, Denicolò und Pastorello (2020), *Artificial Intelligence, Algorithmic Pricing, and Collusion*, American Economic Review 110, 3267–3297
-(das nachgebaute Modell); dieselben (2021), *Algorithmic collusion with imperfect monitoring*, International Journal of Industrial Organization; Waltman und Kaymak (2008),
-*Q-learning agents in a Cournot oligopoly model*, Journal of Economic Dynamics and Control 32, 3275–3293 (Q-Lernen in einem Cournot-Modell, Gedächtnis und Exploration als Einflussgrößen); Watkins und Dayan
-(1992), *Q-learning*, Machine Learning 8, 279–292. Nur Zusammenfassungen gelesen. Die Zahlen hier sind gerechnet, nicht aus den Aufsätzen übernommen.
+(das nachgebaute Modell; dort β = 0,4·10⁻⁵ und Abweichung auf die beste Antwort); dieselben (2021), *Algorithmic collusion with imperfect monitoring*, International Journal of Industrial Organization
+(Q-Lernen im Mengenwettbewerb mit unvollkommener Beobachtung nach Green und Porter); Waltman und Kaymak (2008),
+*Q-learning agents in a Cournot oligopoly model*, Journal of Economic Dynamics and Control 32, 3275–3293 (Q-Lernen in einem Cournot-Modell, mit und ohne Gedächtnis); Watkins und Dayan
+(1992), *Q-learning*, Machine Learning 8, 279–292. Die Zahlen hier sind gerechnet, nicht aus den Aufsätzen übernommen.
         """
     )
 

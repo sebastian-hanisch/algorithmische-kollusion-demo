@@ -45,7 +45,7 @@ PRESETS = {
     "Kurze Exploration (β = 20·10⁻⁵)": {"alpha": DEFAULT_ALPHA, "beta": 20, "gamma": DEFAULT_GAMMA, "memory": "both", "seed": DEFAULT_SEED},
 }
 PRESET_HELP = {
-    "Standardfall (Voreinstellung)": "Zwei Lernende wie bei Calvano et al.: Gedächtnis der letzten beiden Preise, γ = 0,95. Ein Lauf braucht im Median rund 600.000 Perioden.",
+    "Standardfall (Voreinstellung)": "Zwei Lernende nach dem Modell von Calvano et al., mit schnellerem Abklingen des Ausprobierens: Gedächtnis der letzten beiden Preise, γ = 0,95. Ein Lauf braucht im Median rund 600.000 Perioden.",
     "Kein Gedächtnis": "Beide kennen nur ihre eigenen Erfahrungen, nicht den letzten Preis des anderen: Eine Vergeltung ist gar nicht möglich.",
     "Kurzsichtig (γ = 0)": "Beide zählen nur den Gewinn der laufenden Periode: Es gibt keinen Grund, auf spätere Perioden Rücksicht zu nehmen.",
     "Mittlere Voraussicht (γ = 0,5)": "Spätere Perioden zählen halb so viel wie die laufende.",

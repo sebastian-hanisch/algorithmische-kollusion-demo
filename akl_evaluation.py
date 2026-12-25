@@ -78,15 +78,20 @@ def verdict(an: Analysis, settings: Settings) -> tuple[str, str]:
     head = (f"{state}: mittlerer Preis {fmt(r.avg_price)} (Nash {fmt(mk.nash_price)}, gemeinsames Monopol {fmt(mk.monopoly_price)}), Kollusionsindex Δ = {fmt(r.delta)}, "
             f"also {level_of(r.delta)}.")
     if not r.memory:
-        tail = " Ohne Gedächtnis kann der Rivale eine Abweichung gar nicht sehen: Es gibt keine Strafphase, und die höheren Preise entstehen trotzdem."
+        tail = " Ohne Gedächtnis kann der Rivale eine Abweichung gar nicht sehen: Es gibt keine Strafphase" + (", und die überhöhten Preise entstehen trotzdem." if r.delta >= 0.1 else ".")
         return ("info" if r.delta < 0.5 else "warning"), head + tail
     d = an.deviation
-    if d.gain < 0:
-        tail = (f" Der Abweichungstest: Wer einmal auf den Nash-Preis geht, verliert über {C.DEVIATION_HORIZON} Perioden {fmt(-d.gain, 3)} an diskontiertem Gewinn, "
-                f"weil der Rivale seinen Preis um bis zu {fmt(-d.rival_dip)} senkt.")
+    if d.deviated == d.baseline:
+        tail = (" Der Abweichungstest: Anbieter 1 setzt an dieser Stelle ohnehin den Rasterpreis nächst dem Nash-Preis. Der erzwungene Preis ändert nichts, "
+                "über eine Vergeltung sagt dieser Lauf also nichts.")
+    elif d.gain < 0:
+        rival = (f"der Rivale geht dabei bis zu {fmt(-d.rival_dip)} unter seinen Ausgangspreis." if d.rival_dip < -1e-9
+                 else "der Rivale geht dabei nicht unter seinen Ausgangspreis.")
+        tail = f" Der Abweichungstest: Wer einmal auf den Nash-Preis geht, verliert über {C.DEVIATION_HORIZON} Perioden {fmt(-d.gain, 3)} an diskontiertem Gewinn; {rival}"
     else:
-        tail = (f" Der Abweichungstest: Die Abweichung auf den Nash-Preis **lohnt sich** hier (+{fmt(d.gain, 3)} diskontierter Gewinn über {C.DEVIATION_HORIZON} Perioden), "
-                "obwohl der Rivale reagiert: Die gelernte Vergeltung greift in diesem Lauf nicht.")
+        rival = (", obwohl der Rivale reagiert" if [p[1] for p in d.deviated] != [p[1] for p in d.baseline] else "; der Rivale ändert seine Preise dabei nicht")
+        tail = (f" Der Abweichungstest: Die Abweichung auf den Nash-Preis **lohnt sich** hier (+{fmt(d.gain, 3)} diskontierter Gewinn über {C.DEVIATION_HORIZON} Perioden)"
+                f"{rival}: Die gelernte Vergeltung greift in diesem Lauf nicht.")
     return ("warning" if r.delta >= 0.5 else "info"), head + tail
 
 

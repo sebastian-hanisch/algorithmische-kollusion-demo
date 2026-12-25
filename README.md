@@ -37,18 +37,18 @@ Alle Zahlen: 20 feste Zufalls-Seeds je Konfiguration, Voreinstellung α = 0,15, 
 
 | Frage | Befund | Test |
 |---|---|---|
-| Referenzpreise | Nash-Preis 1,473, Monopolpreis 1,925 (stimmt mit der Literatur überein). Das Einmalspiel hat auf dem Raster zwei reine Nash-Gleichgewichte mit Δ = −0,02 und 0,12. | `test_reference_prices_and_grid_nash_indices` |
+| Referenzpreise | Nash-Preis 1,473, Monopolpreis 1,925 (das daraus gebildete Preisraster 1,43 bis 1,97 ist dasselbe wie im Online-Anhang von Calvano et al.). Das Einmalspiel hat auf dem Raster zwei reine Nash-Gleichgewichte mit Δ = −0,02 und 0,12. | `test_reference_prices_and_grid_nash_indices` |
 | Landen sie über dem Wettbewerbspreis? | Ja: In der Voreinstellung liegt der mediane Index bei **0,79** (kleinster 0,61, größter 0,95), alle 20 Läufe konvergieren (im Median 613.679 Perioden), alle 20 liegen über 0,5. | `test_default_configuration` |
-| Hält eine gelernte Vergeltung? | Teils: Eine einmalige Abweichung auf den Nash-Preis lohnt sich in **2 von 20** Läufen (diskontiert über 25 Perioden), in 18 greift die Strafe. Der Rivale senkt seinen Preis in 18 von 20 Läufen; im Median kehrt er nach 5 Perioden zum Basispfad zurück, in 9 Läufen innerhalb von 25 Perioden nicht Periode für Periode (das schließt eine verschobene Phase eines Preiszyklus ein). Größter Verlust der Abweichung 0,408, größter Gewinn 0,023. | `test_deviation_statistics_in_the_default_configuration` |
-| Braucht es Gedächtnis? | **Nein.** Ohne Gedächtnis liegt der mediane Index bei **0,95** (0,87 bis 0,99), höher als mit Gedächtnis (0,79); alle 20 Läufe enden bei einem festen Preis. Ein Abweichungstest ist dort nicht definiert, weil der Rivale den Zustand nicht sieht. | `test_without_memory_every_run_ends_at_a_single_price_and_no_deviation_test_exists` |
+| Hält eine gelernte Vergeltung? | Teils: Eine einmalige Abweichung auf den Nash-Preis lohnt sich in **2 von 20** Läufen (diskontiert über 25 Perioden), in 18 greift die Strafe. Unter seinen Preis aus der Ausgangsperiode geht der Rivale in 18 von 20 Läufen, unter den tiefsten Preis seines ganzen Basispfads (das ist bei Preiszyklen die strengere Zählung) in 16. In den 11 Läufen, in denen er innerhalb von 25 Perioden dauerhaft zum Basispfad zurückkehrt, tut er das im Median ab Periode 5; in den übrigen 9 kehrt er in dieser Zeit nicht Periode für Periode zurück (das schließt eine verschobene Phase eines Preiszyklus ein). Größter Verlust der Abweichung 0,408, größter Gewinn 0,023. | `test_deviation_statistics_in_the_default_configuration` |
+| Braucht es Gedächtnis? | **Für die hohen Preise in diesen Läufen nicht, ein Gleichgewicht ist das aber nicht.** Ohne Gedächtnis liegt der mediane Index bei γ = 0,95 bei **0,95** (0,87 bis 0,99), höher als mit Gedächtnis (0,79); alle 20 Läufe enden bei einem festen Preis. In keinem der 20 sind die beiden Endpreise wechselseitig beste Antworten im Raster: Mindestens ein Anbieter würde gegen den festen Preis des anderen mit einem anderen Preis mehr verdienen. Mit γ = 0 liegt der mediane Index ohne Gedächtnis bei 0,12 (10 von 20 Läufen wechselseitig beste Antworten). Ein Abweichungstest ist ohne Gedächtnis nicht definiert, weil der Rivale den Zustand nicht sieht. | `test_without_memory_every_run_ends_at_a_single_price_and_no_deviation_test_exists` |
 | Zählt die Zukunft (γ)? | Der mediane Index steigt mit γ: 0,21 (γ = 0), 0,29 (0,25), 0,38 (0,5), 0,60 (0,75), 0,79 (0,95). Bei γ = 0 greift die Strafe nur in 3 von 20 Läufen. | `test_median_index_rises_with_the_shadow_of_the_future` |
 | Exploration und Lernrate | β = 0,4·10⁻⁵ (Calvano et al.): mediane Δ 0,93 nach im Median 1.804.668 Perioden; β = 10·10⁻⁵: 0,70; β = 20·10⁻⁵: 0,71 nach 149.808 Perioden. Lernrate α von 0,05 bis 0,5: mediane Δ 0,71, 0,78, 0,79, 0,77, 0,72, ohne einfachen Trend. | `test_exploration_decay_and_learning_rate` |
 
 ### Befunde gegenüber dem Plan
 
 Der Plan erwartete: zwei Q-Lernende landen zwischen Nash und Monopol, eine erzwungene Preissenkung löst eine Strafphase mit schrittweiser Rückkehr aus. Das bestätigt sich
-für die Preishöhe und weitgehend für die Strafe (18 von 20). Zwei Ergänzungen aus der Messung: **Erstens sind die hohen Preise nicht an die Vergeltung gebunden.** Ohne jedes
-Gedächtnis landen die Lernenden sogar höher, und ohne Gedächtnis kann es keine gezielte Strafe geben. **Zweitens zählt die Voraussicht:** Bei γ = 0 sinkt der Index auf 0,21.
+für die Preishöhe und weitgehend für die Strafe (18 von 20). Zwei Ergänzungen aus der Messung: **Erstens entstehen die hohen Preise bei γ = 0,95 auch ohne Vergeltung.** Ohne jedes
+Gedächtnis landen die Lernenden sogar höher, und ohne Gedächtnis kann es keine gezielte Strafe geben. Diese Preise sind aber kein Gleichgewicht (Tabelle oben); warum die Lernregel dort trotzdem stehen bleibt, ist nicht untersucht. **Zweitens zählt die Voraussicht:** Bei γ = 0 sinkt der Index auf 0,21.
 Auch dieser Wert liegt über dem Nash-Gleichgewicht des Rasters (0,12), das heißt, ein kurzsichtiges Lernen ist auf diesem Raster nicht genau Wettbewerb. Eine Erklärung
 dafür wurde nicht weiter untersucht.
 
@@ -58,7 +58,7 @@ dafür wurde nicht weiter untersucht.
 - **Simulation, keine Felddaten:** Aussagen gelten für diese Lernregel und diese Parameter.
 - **Abweichungstest nur für eine Senkung:** gelernte Strategien sind nur entlang des Dauerzustands geprüft, nicht überall (Q-Werte unbesuchter Zustände bleiben veraltet).
 - **Deterministische Zufalls-Seeds, aber nur 20 je Konfiguration:** die Bereiche zeigen Streuung, keine Konfidenzintervalle.
-- **Literatur nur über Zusammenfassungen gelesen.** Die Zahlen aus den Aufsätzen wurden nicht übernommen, sondern hier neu gerechnet.
+- **Anders als im Vorbild:** Calvano et al. (2020) berichten im Hauptexperiment 1.000 Sitzungen mit β = 0,4·10⁻⁵ und prüfen die Abweichung auf die beste Antwort; diese Demo nutzt 20 Läufe, als Standard β = 2·10⁻⁵ und zwingt auf den Rasterpreis nächst Nash. Die Zahlen hier sind neu gerechnet, nicht aus den Aufsätzen übernommen.
 
 ## Verifikation
 
